@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCEND — Coach. Train. Rise.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#0d0d0a; --bg-alt:#161611; --panel:#1c1c15; --panel-glass:rgba(28,28,21,.55);
+  --ember:#ff6b35; --ember-soft:rgba(255,107,53,.18); --brass:#c9a227;
+  --text:#f2efe6; --muted:#8a8677; --line:#33322a; --danger:#e0533e; --ok:#7bbf6a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow-x:hidden;cursor:none;min-height:100vh;}
+::selection{background:var(--ember);color:#0d0d0a;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:none;border:none;background:none;color:inherit;}
+input,textarea,select{font-family:inherit;background:var(--bg-alt);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:4px;font-size:14px;transition:border-color .25s ease;}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ember);}
+
+/* cursor */
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);border-radius:50%;}
+.cursor-dot{width:6px;height:6px;background:var(--ember);}
+.cursor-ring{width:34px;height:34px;border:1px solid var(--muted);transition:width .25s ease,height .25s ease,border-color .25s ease,background .25s ease;}
+.cursor-ring.active{width:64px;height:64px;border-color:var(--ember);background:var(--ember-soft);}
+@media(hover:none){.cursor-dot,.cursor-ring{display:none;} body,button{cursor:auto;}}
+
+#bg3d{position:fixed;inset:0;z-index:0;}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px;position:relative;z-index:2;}
+section{position:relative;z-index:2;}
+
+/* nav */
+header{position:fixed;top:0;left:0;width:100%;z-index:600;padding:20px 0;background:linear-gradient(180deg,rgba(13,13,10,.92),rgba(13,13,10,0));backdrop-filter:blur(2px);}
+nav{display:flex;justify-content:space-between;align-items:center;}
+.logo{font-family:'Anton',sans-serif;letter-spacing:2px;font-size:22px;display:flex;align-items:center;gap:8px;}
+.logo svg{width:24px;height:24px;}
+.nav-links{display:flex;gap:32px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);align-items:center;}
+.nav-links a,.nav-links button{position:relative;padding:4px 0;}
+.nav-links a::after,.navbtn::after{content:'';position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--ember);transition:width .3s ease;}
+.nav-links a:hover,.navbtn:hover{color:var(--text);}
+.nav-links a:hover::after,.navbtn:hover::after{width:100%;}
+.navbtn.current{color:var(--ember);}
+.pill-btn{padding:10px 20px;border:1px solid var(--line);border-radius:999px;font-size:12px;letter-spacing:1px;text-transform:uppercase;transition:all .25s ease;}
+.pill-btn:hover{border-color:var(--ember);color:var(--ember);}
+.pill-btn.filled{background:var(--ember);color:#0d0d0a;border-color:var(--ember);font-weight:700;}
+.pill-btn.filled:hover{color:#0d0d0a;opacity:.9;}
+
+/* views */
+.view{display:none;}
+.view.active{display:block;animation:viewIn .6s ease both;}
+@keyframes viewIn{from{opacity:0;transform:translateY(18px) scale(.99);}to{opacity:1;transform:translateY(0) scale(1);}}
+
+/* hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:120px;}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--brass);margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+.hero-eyebrow::before{content:'';width:26px;height:1px;background:var(--brass);}
+h1.headline{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(46px,9vw,120px);line-height:.92;letter-spacing:1px;text-transform:uppercase;text-shadow:0 0 60px rgba(255,107,53,.15);}
+h1.headline .accent{color:var(--ember);}
+.hero-sub{max-width:520px;color:var(--muted);font-size:17px;line-height:1.7;margin-top:26px;}
+.hero-cta{margin-top:40px;display:flex;gap:20px;flex-wrap:wrap;}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;padding:16px 30px;background:var(--ember);color:#0d0d0a;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;border-radius:3px;transition:transform .25s ease,box-shadow .25s ease;box-shadow:0 8px 30px -8px rgba(255,107,53,.5);will-change:transform;}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);box-shadow:none;}
+.btn.ghost:hover{border-color:var(--ember);}
+.hero-stats{display:flex;gap:56px;margin-top:76px;flex-wrap:wrap;}
+.stat .num{font-family:'JetBrains Mono',monospace;font-size:38px;font-weight:700;}
+.stat .num span{color:var(--ember);}
+.stat .label{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-top:6px;}
+
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:56px;flex-wrap:wrap;gap:20px;}
+.sec-tag{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--brass);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;display:block;}
+.sec-title{font-family:'Anton',sans-serif;font-size:clamp(30px,5vw,52px);text-transform:uppercase;letter-spacing:.5px;}
+.sec-note{color:var(--muted);max-width:320px;font-size:14px;line-height:1.7;}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease;}
+.reveal.in{opacity:1;transform:translateY(0);}
+
+/* glass panel */
+.glass{background:var(--panel-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:10px;}
+
+/* 3D card grid (services / coaches) */
+.card3d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:26px;}
+.card3d{perspective:1000px;}
+.card3d-inner{padding:30px 26px;transition:transform .12s ease,box-shadow .3s ease;transform-style:preserve-3d;position:relative;overflow:hidden;}
+.card3d-inner::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .35s ease;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,107,53,.16),transparent 60%);pointer-events:none;}
+.card3d:hover .card3d-inner::before{opacity:1;}
+.card3d-inner svg{width:34px;height:34px;color:var(--ember);margin-bottom:18px;}
+.card3d-inner h4{font-family:'Anton',sans-serif;font-size:19px;text-transform:uppercase;margin-bottom:10px;letter-spacing:.4px;}
+.card3d-inner p{font-size:13.5px;color:var(--muted);line-height:1.65;}
+.card3d-price{margin-top:18px;font-family:'JetBrains Mono',monospace;color:var(--brass);font-size:13px;}
+
+section.services{padding:140px 0;}
+
+/* climb section reused */
+.climb{padding:140px 0;background:var(--bg-alt);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.climb-chart{width:100%;height:auto;margin:50px 0 10px;}
+.climb-path{fill:none;stroke:var(--ember);stroke-width:2.5;stroke-dasharray:1600;stroke-dashoffset:1600;transition:stroke-dashoffset 1.8s cubic-bezier(.16,.84,.44,1);}
+.climb-path.in{stroke-dashoffset:0;}
+.climb-fill{opacity:0;transition:opacity 1.2s ease 1s;}
+.climb-fill.in{opacity:1;}
+.climb-node circle{fill:var(--bg-alt);stroke:var(--muted);stroke-width:2;transition:stroke .3s ease,r .3s ease,fill .3s ease;}
+.climb-node:hover circle{stroke:var(--ember);fill:var(--ember);r:8;}
+.climb-node text{fill:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;transition:fill .3s ease;}
+.climb-node:hover text{fill:var(--text);}
+
+/* community */
+.community{padding:150px 0 100px;}
+.post-form{padding:28px;margin-bottom:50px;}
+.post-form h3{font-family:'Anton',sans-serif;font-size:20px;text-transform:uppercase;margin-bottom:16px;}
+.post-form textarea{width:100%;min-height:90px;resize:vertical;margin-top:10px;}
+.post-form input{width:100%;margin-top:4px;}
+.form-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;}
+.form-row>*{flex:1;min-width:180px;}
+.story-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;}
+.story-card{padding:26px;perspective:800px;}
+.story-card .s-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.story-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--ember),var(--brass));display:flex;align-items:center;justify-content:center;font-family:'Anton',sans-serif;font-size:15px;color:#0d0d0a;}
+.story-name{font-weight:700;font-size:14px;}
+.story-role{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.story-title{font-family:'Anton',sans-serif;font-size:18px;margin-bottom:8px;text-transform:uppercase;}
+.story-body{font-size:13.5px;color:var(--muted);line-height:1.65;}
+.story-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;}
+.like-btn{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);transition:color .25s ease;}
+.like-btn svg{width:16px;height:16px;transition:transform .2s ease;}
+.like-btn:hover{color:var(--ember);}
+.like-btn.liked{color:var(--ember);}
+.like-btn.liked svg{transform:scale(1.2);}
+.story-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(13,13,10,.75);backdrop-filter:blur(6px);z-index:900;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.active{display:flex;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal{width:100%;max-width:400px;padding:34px;position:relative;transform:translateY(0) rotateX(0);animation:modalIn .45s cubic-bezier(.2,.9,.3,1.2);}
+@keyframes modalIn{from{opacity:0;transform:translateY(30px) rotateX(8deg) scale(.95);}to{opacity:1;transform:translateY(0) rotateX(0) scale(1);}}
+.modal h3{font-family:'Anton',sans-serif;font-size:24px;text-transform:uppercase;margin-bottom:6px;}
+.modal .sub{color:var(--muted);font-size:13px;margin-bottom:24px;}
+.modal .close-x{position:absolute;top:18px;right:18px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+.modal .close-x:hover{color:var(--ember);}
+.role-toggle{display:flex;gap:8px;margin-bottom:20px;background:var(--bg-alt);padding:4px;border-radius:6px;}
+.role-toggle button{flex:1;padding:9px;font-size:12px;text-transform:uppercase;letter-spacing:1px;border-radius:4px;transition:all .25s ease;color:var(--muted);}
+.role-toggle button.active{background:var(--ember);color:#0d0d0a;font-weight:700;}
+.modal-field{margin-bottom:14px;}
+.modal-field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;}
+.modal-field input{width:100%;}
+.modal-toggle-mode{text-align:center;margin-top:16px;font-size:12.5px;color:var(--muted);}
+.modal-toggle-mode span{color:var(--ember);cursor:none;}
+.modal-error{color:var(--danger);font-size:12.5px;margin-top:6px;min-height:16px;}
+.modal .btn{width:100%;justify-content:center;margin-top:8px;}
+
+/* dashboard */
+.dash{padding:140px 0 100px;}
+.dash-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px;flex-wrap:wrap;gap:16px;}
+.dash-tabs{display:flex;gap:10px;margin-bottom:36px;flex-wrap:wrap;}
+.dash-tab{padding:10px 18px;border:1px solid var(--line);border-radius:999px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);transition:all .25s ease;}
+.dash-tab.active{background:var(--ember);color:#0d0d0a;border-color:var(--ember);font-weight:700;}
+.dash-panel{display:none;}
+.dash-panel.active{display:block;animation:viewIn .4s ease both;}
+.client-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+.client-card{padding:22px;}
+.client-card .cc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.client-card h4{font-family:'Anton',sans-serif;font-size:17px;text-transform:uppercase;}
+.client-card .tag{font-size:10.5px;background:var(--ember-soft);color:var(--ember);padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px;}
+.client-card textarea{width:100%;min-height:70px;margin-top:10px;font-size:13px;}
+.client-card .save-note{margin-top:10px;font-size:12px;padding:8px 14px;}
+.log-list{list-style:none;margin-top:12px;max-height:140px;overflow-y:auto;}
+.log-list li{font-size:12.5px;color:var(--muted);padding:8px 0;border-top:1px solid var(--line);}
+.log-list li b{color:var(--text);}
+.empty-note{color:var(--muted);font-size:13.5px;padding:30px;text-align:center;border:1px dashed var(--line);border-radius:8px;}
+.assigned-box{padding:26px;margin-bottom:30px;}
+.assigned-box h4{font-family:'Anton',sans-serif;text-transform:uppercase;margin-bottom:10px;font-size:16px;color:var(--brass);}
+.assigned-box p{font-size:14px;color:var(--text);line-height:1.7;}
+.log-form{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;}
+.log-form input,.log-form select{flex:1;min-width:140px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--ember);padding:14px 22px;border-radius:6px;font-size:13px;z-index:1000;opacity:0;transition:opacity .3s ease,transform .3s ease;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+footer{padding:100px 0 50px;border-top:1px solid var(--line);text-align:center;}
+.foot-bottom{margin-top:60px;display:flex;justify-content:space-between;color:var(--muted);font-size:12px;letter-spacing:1px;text-transform:uppercase;flex-wrap:wrap;gap:12px;}
+
+@media(max-width:720px){.nav-links{gap:16px;} .nav-links .label-text{display:none;}}
+@media(prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
+</style>
+</head>
+<body>
+
+<canvas id="bg3d"></canvas>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-ring" id="cring"></div>
+<div class="toast" id="toast"></div>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12L9 4L14 12L18 6L21 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>ASCEND</div>
+      <div class="nav-links">
+        <button class="navbtn hoverable" data-view="home">Home</button>
+        <button class="navbtn hoverable" data-view="community">Community</button>
+        <button class="navbtn hoverable" data-view="dashboard" id="dashNavBtn" style="display:none;">Dashboard</button>
+        <span id="authArea"></span>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ HOME ============ -->
+<div class="view active" id="view-home">
+  <section class="hero wrap">
+    <span class="hero-eyebrow">Real coaches. Real clients. Real proof.</span>
+    <h1 class="headline">Coach it.<br>Track it.<br><span class="accent">Rise.</span></h1>
+    <p class="hero-sub">A living platform where coaches run real programs for real clients, and every client's climb becomes a story someone else needed to read.</p>
+    <div class="hero-cta">
+      <button class="btn hoverable" data-magnetic id="ctaJoin">Join the platform →</button>
+      <button class="btn ghost hoverable" data-magnetic data-view="community">Read the stories</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="num" data-count="27">0</div><div class="label">Active coaches</div></div>
+      <div class="stat"><div class="num" data-count="184">0</div><div class="label">Client transformations</div></div>
+      <div class="stat"><div class="num" data-count="612">0</div><div class="label">Stories shared</div></div>
+    </div>
+  </section>
+
+  <section class="services wrap">
+    <div class="sec-head reveal">
+      <div><span class="sec-tag">01 / Services</span><h2 class="sec-title">Pick a lane.<br>A coach picks up.</h2></div>
+      <p class="sec-note">Every program is run by a real coach on the platform — not a template. Hover a card, it responds like it's watching you back.</p>
+    </div>
+    <div class="card3d-grid">
+      <div class="card3d reveal">
+        <div class="card3d-inner glass">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20L4 10L9 10L9 20" stroke="currentColor" stroke-width="1.5"/><path d="M9 20L9 4L15 4L15 20" stroke="currentColor" stroke-width="1.5"/><path d="M15 20L15 13L20 13L20 20" stroke="currentColor" stroke-width="1.5"/></svg>
+          <h4>Strength Coaching</h4>
+          <p>1:1 programming built around your current numbers, adjusted weekly by a real coach watching your logs.</p>
+          <div class="card3d-price">From $80 / mo</div>
+        </div>
+      </div>
+      <div class="card3d reveal">
+        <div class="card3d-inner glass">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <h4>Endurance & Conditioning</h4>
+          <p>Structured cardio blocks that build capacity without burning you out — paced against your actual recovery.</p>
+          <div class="card3d-price">From $65 / mo</div>
+        </div>
+      </div>
+      <div class="card3d reveal">
+        <div class="card3d-inner glass">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L14.5 8.5L21 9L16 13.5L17.5 20L12 16.5L6.5 20L8 13.5L3 9L9.5 8.5L12 2Z" stroke="currentColor" stroke-width="1.5"/></svg>
+          <h4>Habit & Nutrition</h4>
+          <p>For the person who needs a system more than a workout. Daily check-ins, no crash diets, ever.</p>
+          <div class="card3d-price">From $55 / mo</div>
+        </div>
+      </div>
+      <div class="card3d reveal">
+        <div class="card3d-inner glass">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 3L19 3L19 12C19 16 15 19 12 19C9 19 5 16 5 12L5 3Z" stroke="currentColor" stroke-width="1.5"/><path d="M9 22H15" stroke="currentColor" stroke-width="1.5"/><path d="M12 19V22" stroke="currentColor" stroke-width="1.5"/></svg>
+          <h4>Competition Prep</h4>
+          <p>Peaking programs for a set date — meet, show, or event — with a coach who's timed it before.</p>
+          <div class="card3d-price">From $140 / mo</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="climb wrap" id="climb">
+    <div class="sec-head reveal">
+      <div><span class="sec-tag">02 / The Climb</span><h2 class="sec-title">The line only<br>goes up.</h2></div>
+      <p class="sec-note">A composite of client progress across the platform. Every dip was a deload, every jump a breakthrough.</p>
+    </div>
+    <svg class="climb-chart" viewBox="0 0 1000 320" fill="none" id="climbSvg">
+      <line x1="0" y1="280" x2="1000" y2="280" stroke="#33322a" stroke-width="1"/>
+      <path class="climb-fill" id="climbFill" d="M0 280 L 0 240 C 100 236, 130 200, 210 190 C 290 180, 320 150, 400 140 C 480 130, 510 95, 590 84 C 670 73, 700 50, 780 42 C 860 34, 900 20, 1000 12 L 1000 280 Z" fill="url(#climbGrad)"/>
+      <defs><linearGradient id="climbGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b35" stop-opacity="0.35"/><stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/></linearGradient></defs>
+      <path class="climb-path" id="climbPath" d="M0 240 C 100 236, 130 200, 210 190 C 290 180, 320 150, 400 140 C 480 130, 510 95, 590 84 C 670 73, 700 50, 780 42 C 860 34, 900 20, 1000 12"/>
+      <g class="climb-node hoverable"><circle cx="0" cy="240" r="5.5"/><text x="0" y="264">JAN</text></g>
+      <g class="climb-node hoverable"><circle cx="210" cy="190" r="5.5"/><text x="210" y="214" text-anchor="middle">MAR</text></g>
+      <g class="climb-node hoverable"><circle cx="400" cy="140" r="5.5"/><text x="400" y="164" text-anchor="middle">MAY</text></g>
+      <g class="climb-node hoverable"><circle cx="590" cy="84" r="5.5"/><text x="590" y="108" text-anchor="middle">JUL</text></g>
+      <g class="climb-node hoverable"><circle cx="780" cy="42" r="5.5"/><text x="780" y="66" text-anchor="middle">SEP</text></g>
+      <g class="climb-node hoverable"><circle cx="1000" cy="12" r="5.5"/><text x="990" y="36" text-anchor="end">NOW</text></g>
+    </svg>
+  </section>
+</div>
+
+<!-- ============ COMMUNITY ============ -->
+<div class="view" id="view-community">
+  <section class="community wrap">
+    <div class="sec-head reveal">
+      <div><span class="sec-tag">Community</span><h2 class="sec-title">Their climb,<br>in their words.</h2></div>
+      <p class="sec-note">Posted by real clients and coaches on the platform. Log in to add yours.</p>
+    </div>
+
+    <div class="post-form glass reveal" id="postFormWrap">
+      <h3>Share your story</h3>
+      <div id="postLoggedOut" class="empty-note">Log in to post your story to the community feed.</div>
+      <div id="postLoggedIn" style="display:none;">
+        <input type="text" id="storyTitle" placeholder="Give it a headline — e.g. 'Finally broke my squat plateau'">
+        <textarea id="storyBody" placeholder="What happened? What changed?"></textarea>
+        <div class="form-row">
+          <button class="btn hoverable" id="postStoryBtn">Post story →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="story-grid" id="storyGrid"></div>
+  </section>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="view" id="view-dashboard">
+  <section class="dash wrap">
+    <div class="dash-head reveal">
+      <div><span class="sec-tag" id="dashTag">Dashboard</span><h2 class="sec-title" id="dashTitle">Welcome back.</h2></div>
+    </div>
+
+    <!-- COACH PANEL -->
+    <div id="coachPanel" style="display:none;">
+      <div class="post-form glass reveal" style="margin-bottom:36px;">
+        <h3>Add a client</h3>
+        <div class="form-row">
+          <input type="text" id="newClientName" placeholder="Client name">
+          <input type="text" id="newClientUsername" placeholder="Client username (they must sign up with this exact username)">
+        </div>
+        <div class="form-row">
+          <button class="btn hoverable" id="addClientBtn">Add client →</button>
+        </div>
+      </div>
+      <div class="client-grid" id="clientGrid"></div>
+    </div>
+
+    <!-- CLIENT PANEL -->
+    <div id="clientPanel" style="display:none;">
+      <div class="assigned-box glass reveal">
+        <h4>Your assigned program</h4>
+        <p id="assignedProgramText">No program assigned yet — your coach will add one here.</p>
+      </div>
+      <div class="post-form glass reveal">
+        <h3>Log today's session</h3>
+        <div class="log-form">
+          <select id="logFeeling">
+            <option value="Strong">Felt strong</option>
+            <option value="Good">Good session</option>
+            <option value="Tired">Tired but showed up</option>
+            <option value="Tough">Tough one</option>
+          </select>
+          <input type="text" id="logNote" placeholder="Quick note (e.g. Squat 5x5 @ 85kg)">
+          <button class="btn hoverable" id="logSessionBtn">Log it →</button>
+        </div>
+      </div>
+      <h4 style="font-family:'Anton',sans-serif;text-transform:uppercase;margin:36px 0 16px;font-size:18px;">Your history</h4>
+      <ul class="log-list" id="clientLogList" style="max-height:280px;"></ul>
+    </div>
+  </section>
+</div>
+
+<footer class="wrap">
+  <div class="foot-bottom">
+    <span>ASCEND — coach-led growth platform</span>
+    <span>The line only goes one direction</span>
+  </div>
+</footer>
+
+<!-- ============ LOGIN MODAL ============ -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal glass">
+    <button class="close-x hoverable" id="closeModal">✕</button>
+    <h3 id="modalTitle">Welcome back</h3>
+    <p class="sub" id="modalSub">Log in to track your climb.</p>
+    <div class="role-toggle">
+      <button class="active hoverable" data-role="client">I'm a Client</button>
+      <button class="hoverable" data-role="coach">I'm a Coach</button>
+    </div>
+    <div class="modal-field">
+      <label>Username</label>
+      <input type="text" id="authUsername" autocomplete="off">
+    </div>
+    <div class="modal-field" id="nameField" style="display:none;">
+      <label>Display name</label>
+      <input type="text" id="authName">
+    </div>
+    <div class="modal-field">
+      <label>Password</label>
+      <input type="password" id="authPassword">
+    </div>
+    <div class="modal-error" id="authError"></div>
+    <button class="btn hoverable" id="authSubmit">Log in →</button>
+    <div class="modal-toggle-mode">Don't have an account? <span id="toggleAuthMode" class="hoverable">Sign up</span></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ASCEND — inline app logic (3D bg, cursor, storage, views)
+   ============================================================ */
+
+/* ---------------- storage helpers ---------------- */
+async function storeGet(key){
+  try{ const r = await window.storage.get(key, true); return r ? JSON.parse(r.value) : null; }
+  catch(e){ return null; }
+}
+async function storeSet(key, value){
+  try{ await window.storage.set(key, JSON.stringify(value), true); return true; }
+  catch(e){ console.error('storage set failed', e); return false; }
+}
+
+/* ---------------- toast ---------------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ---------------- custom cursor ---------------- */
+const cdot = document.getElementById('cdot');
+const cring = document.getElementById('cring');
+let mx=0,my=0,rx=0,ry=0;
+window.addEventListener('mousemove', e=>{
+  mx=e.clientX; my=e.clientY;
+  cdot.style.left = mx+'px'; cdot.style.top = my+'px';
+});
+function animRing(){ rx += (mx-rx)*0.18; ry += (my-ry)*0.18; cring.style.left=rx+'px'; cring.style.top=ry+'px'; requestAnimationFrame(animRing); }
+animRing();
+function bindHoverables(root=document){
+  root.querySelectorAll('.hoverable').forEach(el=>{
+    if(el._hb) return; el._hb = true;
+    el.addEventListener('mouseenter', ()=>cring.classList.add('active'));
+    el.addEventListener('mouseleave', ()=>cring.classList.remove('active'));
+  });
+}
+bindHoverables();
+
+/* ---------------- magnetic buttons ---------------- */
+document.querySelectorAll('[data-magnetic]').forEach(btn=>{
+  btn.addEventListener('mousemove', e=>{
+    const r=btn.getBoundingClientRect();
+    const x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+    btn.style.transform = `translate(${x*0.22}px, ${y*0.3}px)`;
+  });
+  btn.addEventListener('mouseleave', ()=>btn.style.transform='translate(0,0)');
+});
+
+/* ---------------- 3D tilt for cards ---------------- */
+function bindTilt(el){
+  el.addEventListener('mousemove', e=>{
+    const r = el.getBoundingClientRect();
+    const px = e.clientX-r.left, py = e.clientY-r.top;
+    const rxV = ((py/r.height)-0.5) * -10;
+    const ryV = ((px/r.width)-0.5) * 10;
+    el.style.transform = `perspective(700px) rotateX(${rxV}deg) rotateY(${ryV}deg) translateY(-3px)`;
+    el.style.setProperty('--mx', px+'px'); el.style.setProperty('--my', py+'px');
+  });
+  el.addEventListener('mouseleave', ()=> el.style.transform = 'perspective(700px) rotateX(0) rotateY(0)');
+}
+function bindAllTilts(root=document){
+  root.querySelectorAll('.card3d-inner, .story-card').forEach(el=>{
+    if(el._tilt) return; el._tilt = true; bindTilt(el);
+  });
+}
+bindAllTilts();
+
+/* ---------------- scroll reveal ---------------- */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in'); });
+}, {threshold:0.15});
+function observeReveals(root=document){ root.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el)); }
+observeReveals();
+
+/* ---------------- climb chart draw-in ---------------- */
+const climbPath = document.getElementById('climbPath');
+const climbFill = document.getElementById('climbFill');
+const climbSvg = document.getElementById('climbSvg');
+new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ climbPath.classList.add('in'); climbFill.classList.add('in'); } });
+}, {threshold:0.3}).observe(climbSvg);
+
+/* ---------------- counters ---------------- */
+const counterIO = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      const el = en.target; const target = parseInt(el.dataset.count,10);
+      const dur=1400, start=performance.now();
+      function step(t){
+        const p = Math.min((t-start)/dur, 1);
+        const cur = Math.floor(target * (1-Math.pow(1-p,3)));
+        el.textContent = cur;
+        if(p<1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+      counterIO.unobserve(el);
+    }
+  });
+}, {threshold:0.5});
+document.querySelectorAll('[data-count]').forEach(c=>counterIO.observe(c));
+
+/* ---------------- view / nav switching ---------------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('current', b.dataset.view===name));
+  window.scrollTo({top:0, behavior:'smooth'});
+  observeReveals();
+  bindAllTilts();
+  if(name === 'community') renderStories();
+  if(name === 'dashboard') renderDashboard();
+}
+document.querySelectorAll('[data-view]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if(b.dataset.view === 'dashboard' && !currentUser){ openAuthModal(); return; }
+    showView(b.dataset.view);
+  });
+});
+
+/* ================= AUTH ================= */
+let currentUser = null; // {username, name, role}
+let authMode = 'login'; // login | signup
+let authRole = 'client';
+
+const authModal = document.getElementById('authModal');
+function openAuthModal(){ authModal.classList.add('active'); bindHoverables(authModal); }
+function closeAuthModal(){ authModal.classList.remove('active'); document.getElementById('authError').textContent=''; }
+document.getElementById('closeModal').addEventListener('click', closeAuthModal);
+authModal.addEventListener('click', (e)=>{ if(e.target===authModal) closeAuthModal(); });
+document.getElementById('ctaJoin').addEventListener('click', ()=>{ if(!currentUser) openAuthModal(); else showView('dashboard'); });
+
+document.querySelectorAll('.role-toggle button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.role-toggle button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); authRole = b.dataset.role;
+  });
+});
+
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById('modalTitle').textContent = authMode==='login' ? 'Welcome back' : 'Create your account';
+  document.getElementById('modalSub').textContent = authMode==='login' ? 'Log in to track your climb.' : 'Join as a client or a coach.';
+  document.getElementById('nameField').style.display = authMode==='signup' ? 'block' : 'none';
+  document.getElementById('authSubmit').textContent = authMode==='login' ? 'Log in →' : 'Sign up →';
+  const toggle = document.getElementById('toggleAuthMode');
+  toggle.textContent = authMode==='login' ? "Don't have an account? Sign up" : 'Already have an account? Log in';
+}
+document.getElementById('toggleAuthMode').addEventListener('click', ()=> setAuthMode(authMode==='login' ? 'signup' : 'login'));
+
+document.getElementById('authSubmit').addEventListener('click', async ()=>{
+  const username = document.getElementById('authUsername').value.trim().toLowerCase();
+  const password = document.getElementById('authPassword').value;
+  const name = document.getElementById('authName').value.trim();
+  const errEl = document.getElementById('authError');
+  errEl.textContent = '';
+  if(!username || !password){ errEl.textContent='Enter a username and password.'; return; }
+
+  const users = (await storeGet('ascend-users')) || {};
+
+  if(authMode === 'signup'){
+    if(users[username]){ errEl.textContent='That username is taken.'; return; }
+    if(!name){ errEl.textContent='Enter a display name.'; return; }
+    users[username] = {password, name, role: authRole};
+    await storeSet('ascend-users', users);
+    currentUser = {username, name, role: authRole};
+    afterLogin();
+  } else {
+    const u = users[username];
+    if(!u || u.password !== password){ errEl.textContent='Incorrect username or password.'; return; }
+    currentUser = {username, name:u.name, role:u.role};
+    afterLogin();
+  }
+});
+
+function afterLogin(){
+  closeAuthModal();
+  document.getElementById('dashNavBtn').style.display = 'inline-flex';
+  document.getElementById('authArea').innerHTML = `<button class="pill-btn hoverable" id="logoutBtn">Log out</button>`;
+  bindHoverables(document.getElementById('authArea'));
+  document.getElementById('logoutBtn').addEventListener('click', ()=>{
+    currentUser = null;
+    document.getElementById('dashNavBtn').style.display='none';
+    document.getElementById('authArea').innerHTML = `<button class="pill-btn filled hoverable" id="loginNavBtn">Log in</button>`;
+    bindHoverables(document.getElementById('authArea'));
+    document.getElementById('loginNavBtn').addEventListener('click', openAuthModal);
+    showView('home');
+    toast('Logged out.');
+  });
+  toast(`Welcome, ${currentUser.name}.`);
+  showView('dashboard');
+  renderStories();
+}
+
+document.getElementById('authArea').innerHTML = `<button class="pill-btn filled hoverable" id="loginNavBtn">Log in</button>`;
+bindHoverables(document.getElementById('authArea'));
+document.getElementById('loginNavBtn').addEventListener('click', openAuthModal);
+
+/* ================= COMMUNITY STORIES ================= */
+const SEED_STORIES = [
+  {id:'seed1', name:'Hassan R.', role:'Client — Strength Coaching', title:'Broke a 3-month squat plateau', body:'My coach cut my volume in half and added pause squats. Two weeks later I hit a new max I had chased for months.', likes:24, ts: Date.now()-8640000},
+  {id:'seed2', name:'Coach Amina', role:'Coach — Competition Prep', title:'What actually predicts a good peak', body:'It is never the last-minute panic session. It is the boring weeks twelve to eight, done exactly as written.', likes:41, ts: Date.now()-17280000},
+  {id:'seed3', name:'Bilal K.', role:'Client — Habit & Nutrition', title:'Six months without a missed check-in', body:'I have failed diets my whole life. The daily check-in, not a meal plan, is the only thing that has ever stuck.', likes:33, ts: Date.now()-25920000}
+];
+
+async function renderStories(){
+  const grid = document.getElementById('storyGrid');
+  const loggedOut = document.getElementById('postLoggedOut');
+  const loggedIn = document.getElementById('postLoggedIn');
+  loggedOut.style.display = currentUser ? 'none' : 'block';
+  loggedIn.style.display = currentUser ? 'block' : 'none';
+
+  let stories = (await storeGet('ascend-stories')) || SEED_STORIES;
+  stories = stories.slice().sort((a,b)=> b.ts - a.ts);
+  grid.innerHTML = stories.map(s=>`
+    <div class="story-card glass reveal in">
+      <div class="s-top">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div class="story-avatar">${s.name.charAt(0).toUpperCase()}</div>
+          <div><div class="story-name">${escapeHtml(s.name)}</div><div class="story-role">${escapeHtml(s.role)}</div></div>
+        </div>
+        <span class="story-date">${new Date(s.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>
+      </div>
+      <div class="story-title">${escapeHtml(s.title)}</div>
+      <div class="story-body">${escapeHtml(s.body)}</div>
+      <div class="story-foot">
+        <button class="like-btn hoverable" data-id="${s.id}">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 21C12 21 4 15.5 4 9.5C4 6.5 6.5 4 9.5 4C11 4 12 5 12 5C12 5 13 4 14.5 4C17.5 4 20 6.5 20 9.5C20 15.5 12 21 12 21Z" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>${s.likes||0}</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+  bindHoverables(grid); bindAllTilts(grid);
+
+  grid.querySelectorAll('.like-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.dataset.id;
+      let all = (await storeGet('ascend-stories')) || SEED_STORIES;
+      const idx = all.findIndex(x=>x.id===id);
+      if(idx>-1){
+        all[idx].likes = (all[idx].likes||0) + (btn.classList.contains('liked') ? -1 : 1);
+        btn.classList.toggle('liked');
+        await storeSet('ascend-stories', all);
+        btn.querySelector('span').textContent = all[idx].likes;
+      }
+    });
+  });
+}
+
+document.getElementById('postStoryBtn').addEventListener('click', async ()=>{
+  if(!currentUser){ toast('Log in first.'); return; }
+  const title = document.getElementById('storyTitle').value.trim();
+  const body = document.getElementById('storyBody').value.trim();
+  if(!title || !body){ toast('Add a headline and a story.'); return; }
+  let stories = (await storeGet('ascend-stories')) || SEED_STORIES;
+  stories.push({
+    id: 'story_'+Date.now(),
+    name: currentUser.name,
+    role: (currentUser.role==='coach'?'Coach':'Client'),
+    title, body, likes:0, ts: Date.now()
+  });
+  await storeSet('ascend-stories', stories);
+  document.getElementById('storyTitle').value='';
+  document.getElementById('storyBody').value='';
+  toast('Story posted.');
+  renderStories();
+});
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ================= DASHBOARD ================= */
+async function renderDashboard(){
+  if(!currentUser){ showView('home'); return; }
+  document.getElementById('dashTag').textContent = currentUser.role === 'coach' ? 'Coach Dashboard' : 'Client Dashboard';
+  document.getElementById('dashTitle').textContent = `Welcome back, ${currentUser.name}.`;
+  document.getElementById('coachPanel').style.display = currentUser.role==='coach' ? 'block' : 'none';
+  document.getElementById('clientPanel').style.display = currentUser.role==='client' ? 'block' : 'none';
+  if(currentUser.role==='coach') renderCoachPanel(); else renderClientPanel();
+}
+
+async function renderCoachPanel(){
+  const key = 'ascend-clients-'+currentUser.username;
+  const clients = (await storeGet(key)) || [];
+  const grid = document.getElementById('clientGrid');
+  if(clients.length===0){
+    grid.innerHTML = `<div class="empty-note">No clients yet. Add one above using the username they'll sign up with.</div>`;
+    return;
+  }
+  const logsAll = {};
+  for(const c of clients){ logsAll[c.username] = (await storeGet('ascend-logs-'+c.username)) || []; }
+
+  grid.innerHTML = clients.map((c,i)=>`
+    <div class="client-card glass reveal in">
+      <div class="cc-top"><h4>${escapeHtml(c.name)}</h4><span class="tag">${(logsAll[c.username]||[]).length} logs</span></div>
+      <div style="font-size:12px;color:var(--muted);">@${escapeHtml(c.username)}</div>
+      <textarea placeholder="Assign a program note..." data-i="${i}" class="programInput">${escapeHtml(c.program||'')}</textarea>
+      <button class="btn save-note hoverable" data-i="${i}">Save program →</button>
+      <ul class="log-list">${
+        (logsAll[c.username]||[]).slice().reverse().slice(0,4).map(l=>`<li><b>${escapeHtml(l.feeling)}</b> — ${escapeHtml(l.note)} <span style="opacity:.6">(${new Date(l.ts).toLocaleDateString()})</span></li>`).join('') || '<li>No sessions logged yet.</li>'
+      }</ul>
+    </div>
+  `).join('');
+  bindHoverables(grid);
+  grid.querySelectorAll('.save-note').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const i = parseInt(btn.dataset.i,10);
+      const ta = grid.querySelector(`.programInput[data-i="${i}"]`);
+      clients[i].program = ta.value;
+      await storeSet(key, clients);
+      await storeSet('ascend-assignment-'+clients[i].username, {program: clients[i].program||'', coach: currentUser.name});
+      toast('Program saved for '+clients[i].name);
+    });
+  });
+}
+
+document.getElementById('addClientBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('newClientName').value.trim();
+  const username = document.getElementById('newClientUsername').value.trim().toLowerCase();
+  if(!name || !username){ toast('Enter a name and username.'); return; }
+  const key = 'ascend-clients-'+currentUser.username;
+  const clients = (await storeGet(key)) || [];
+  if(clients.find(c=>c.username===username)){ toast('That client is already added.'); return; }
+  clients.push({name, username, program:''});
+  await storeSet(key, clients);
+  document.getElementById('newClientName').value='';
+  document.getElementById('newClientUsername').value='';
+  toast('Client added.');
+  renderCoachPanel();
+});
+
+async function renderClientPanel(){
+  const logs = (await storeGet('ascend-logs-'+currentUser.username)) || [];
+  const list = document.getElementById('clientLogList');
+  list.innerHTML = logs.slice().reverse().map(l=>`<li><b>${escapeHtml(l.feeling)}</b> — ${escapeHtml(l.note)} <span style="opacity:.6">(${new Date(l.ts).toLocaleDateString()})</span></li>`).join('') || '<li>No sessions logged yet — log your first one below.</li>';
+
+  const assignment = await storeGet('ascend-assignment-'+currentUser.username);
+  document.getElementById('assignedProgramText').textContent = assignment && assignment.program
+    ? assignment.program
+    : 'No program assigned yet — ask your coach to add you, then check back here.';
+}
+
+document.getElementById('logSessionBtn').addEventListener('click', async ()=>{
+  const feeling = document.getElementById('logFeeling').value;
+  const note = document.getElementById('logNote').value.trim();
+  if(!note){ toast('Add a quick note about the session.'); return; }
+  const key = 'ascend-logs-'+currentUser.username;
+  const logs = (await storeGet(key)) || [];
+  logs.push({feeling, note, ts: Date.now()});
+  await storeSet(key, logs);
+  document.getElementById('logNote').value='';
+  toast('Session logged.');
+  renderClientPanel();
+});
+
+/* ================= THREE.JS BACKGROUND ================= */
+(function initBG(){
+  const canvas = document.getElementById('bg3d');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.z = 9;
+
+  const geo = new THREE.IcosahedronGeometry(3.1, 1);
+  const mat = new THREE.MeshBasicMaterial({color:0xff6b35, wireframe:true, transparent:true, opacity:0.35});
+  const icosa = new THREE.Mesh(geo, mat);
+  icosa.position.set(2.6, 0.4, 0);
+  scene.add(icosa);
+
+  const geo2 = new THREE.IcosahedronGeometry(1.6, 0);
+  const mat2 = new THREE.MeshBasicMaterial({color:0xc9a227, wireframe:true, transparent:true, opacity:0.25});
+  const icosa2 = new THREE.Mesh(geo2, mat2);
+  icosa2.position.set(-3.4, -1, -2);
+  scene.add(icosa2);
+
+  const particleCount = 260;
+  const positions = new Float32Array(particleCount*3);
+  for(let i=0;i<particleCount;i++){
+    positions[i*3] = (Math.random()-0.5)*24;
+    positions[i*3+1] = (Math.random()-0.5)*14;
+    positions[i*3+2] = (Math.random()-0.5)*14 - 4;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const pMat = new THREE.PointsMaterial({color:0xf2efe6, size:0.035, transparent:true, opacity:0.5});
+  const points = new THREE.Points(pGeo, pMat);
+  scene.add(points);
+
+  let targetX=0, targetY=0;
+  window.addEventListener('mousemove', e=>{
+    targetX = (e.clientX/window.innerWidth - 0.5);
+    targetY = (e.clientY/window.innerHeight - 0.5);
+  });
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    icosa.rotation.x += 0.0022; icosa.rotation.y += 0.0032;
+    icosa2.rotation.x -= 0.0016; icosa2.rotation.y += 0.0022;
+    points.rotation.y += 0.0004;
+    camera.position.x += (targetX*2 - camera.position.x)*0.03;
+    camera.position.y += (-targetY*1.4 - camera.position.y)*0.03;
+    camera.lookAt(0,0,0);
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* init */
+renderStories();
+</script>
+</body>
+</html>
